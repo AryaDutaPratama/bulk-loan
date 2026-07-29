@@ -6,49 +6,29 @@ use Illuminate\Database\Eloquent\Model;
 
 class LoanRequest extends Model
 {
-        protected $fillable = [
-        'user_id',
+    protected $table = 'loan_requests';
+    protected $primaryKey = 'loan_request_id';
 
-        // data peminjam
-        'nama_lengkap',
-        'email_peminjam',
-        'no_identitas',
-        'no_hp',
-        'jabatan_peminjam',
-
-        // data instansi
-        'nama_instansi',
-        'jenis_instansi',
-        'alamat_instansi',
-        'email_instansi',
-        'telepon_instansi',
-
-        // detail peminjaman
-        'tanggal_pinjam',
-        'durasi_peminjaman',
-        'jumlah_buku',
-        //'category_id',
-
-        // step akhir
-        'surat_pengajuan',
-        'status',
-        'current_step'
+    protected $fillable = [
+        'user_id', 'nama_lengkap', 'email_peminjam', 'no_identitas', 'no_hp', 
+        'jabatan_peminjam', 'nama_instansi', 'jenis_instansi', 'alamat_instansi', 
+        'email_instansi', 'telepon_instansi', 'tanggal_pinjam', 'durasi_peminjaman', 
+        'jumlah_buku', 'surat_pengajuan', 'status', 'current_step', 'approved_at',
+        'alasan_penolakan'
     ];
-
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 
     public function categories()
     {
-        // Menggunakan belongsToMany karena satu pengajuan bisa punya banyak kategori/tema
-        return $this->belongsToMany(Category::class, 'category_loan_request');
+        return $this->belongsToMany(Category::class, 'category_loan_request', 'loan_request_id', 'category_id');
     }
 
     public function loan()
     {
-        return $this->hasOne(Loan::class);
+        return $this->hasOne(Loan::class, 'loan_request_id', 'loan_request_id');
     }
 }

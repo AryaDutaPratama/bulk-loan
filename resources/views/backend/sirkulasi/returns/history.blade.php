@@ -9,7 +9,6 @@
         </div>
         <div style="display: flex; gap: 10px;">
             {{-- TOMBOL EXCEL --}}
-            {{-- Kita gunakan request()->all() agar saat admin sedang mem-filter bulan tertentu, tombol Excel ini juga hanya mengekspor bulan tersebut! --}}
             <a href="{{ route('sirkulasi.returns.export_excel', request()->all()) }}" class="btn btn-success"
                 style="font-weight: bold; display: flex; align-items: center; gap: 8px; text-decoration: none;">
                 <i class="fa fa-file-excel"></i> Export Excel
@@ -85,8 +84,9 @@
             <tbody>
                 @forelse ($loans as $loan)
                     <tr>
-                        <td align="center">{{ $loop->iteration }}</td>
-                        <td><strong>LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</strong></td>
+                        {{-- Perbaikan nomor urut paginasi --}}
+                        <td align="center">{{ $loans->firstItem() + $loop->index }}</td>
+                        <td><strong>LOAN-{{ str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT) }}</strong></td>
                         <td>{{ $loan->loanRequest->nama_lengkap ?? '-' }}</td>
                         <td>{{ $loan->loanRequest->nama_instansi ?: 'Individu / Pribadi' }}</td>
                         <td align="center">
@@ -97,15 +97,29 @@
                         </td>
                         <td>{{ \Carbon\Carbon::parse($loan->tanggal_kembali ?? $loan->updated_at)->format('d M Y') }}</td>
                         <td>
-                            <div style="display: flex; gap: 5px;">
-                                <a href="{{ route('sirkulasi.returns.show', $loan->id) }}" class="btn-detail"
-                                    style="padding: 5px 12px; background: #0dcaf0; color: #000; text-decoration: none; border-radius: 4px; font-weight: 500; font-size: 13px;">
+                            <div style="display: flex; gap: 8px;">
+                                <a href="{{ route('sirkulasi.returns.show', $loan->loan_id) }}" class="btn-detail"
+                                    style="padding: 5px 12px; background: #e0f2fe; color: #0369a1; text-decoration: none; border-radius: 4px; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none"
+                                        stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
                                     Detail
                                 </a>
-                                <a target="_blank" href="{{ route('sirkulasi.returns.cetak_bukti', $loan->id) }}"
-                                    style="padding: 5px 10px; background: #dc3545; color: #fff; text-decoration: none; border-radius: 4px; font-size: 13px;"
+                                <a target="_blank" href="{{ route('sirkulasi.returns.cetak_bukti', $loan->loan_id) }}"
+                                    style="padding: 5px 12px; background: #fee2e2; color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.15); text-decoration: none; border-radius: 4px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
                                     title="Cetak Bukti">
-                                    <i class="fa fa-print"></i>
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none"
+                                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                        <path
+                                            d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2">
+                                        </path>
+                                        <rect x="6" y="14" width="12" height="8"></rect>
+                                    </svg>
+                                    Cetak Bukti
                                 </a>
                             </div>
                         </td>
@@ -120,5 +134,44 @@
                 @endforelse
             </tbody>
         </table>
+
+        {{-- Navigasi Paginasi Halaman --}}
+        @if ($loans->hasPages())
+            <div
+                style="margin-top: 20px; padding: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px solid #f1f5f9; background: #fff; border-radius: 0 0 8px 8px;">
+
+                {{-- Info Jumlah Data --}}
+                <div style="color: #64748b; font-size: 14px;">
+                    Menampilkan <strong>{{ $loans->firstItem() ?? 0 }}</strong> hingga
+                    <strong>{{ $loans->lastItem() ?? 0 }}</strong> dari <strong>{{ $loans->total() }}</strong> riwayat
+                    laporan
+                </div>
+
+                {{-- Tombol Paginasi Dinamis --}}
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    {{-- Kita pasang appends(request()->query()) agar filter bulan & tahun tidak ter-reset saat klik halaman 2 --}}
+                    @foreach ($loans->appends(request()->query())->linkCollection() as $link)
+                        @if ($link['active'])
+                            <span
+                                style="padding: 6px 12px; background: #0284c7; color: white; border: 1px solid #0284c7; border-radius: 6px; font-weight: 600; font-size: 13px; box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);">
+                                {!! str_replace(['&laquo; Previous', 'Next &raquo;'], ['&laquo; Prev', 'Next &raquo;'], $link['label']) !!}
+                            </span>
+                        @elseif ($link['url'] === null)
+                            <span
+                                style="padding: 6px 12px; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; cursor: not-allowed;">
+                                {!! str_replace(['&laquo; Previous', 'Next &raquo;'], ['&laquo; Prev', 'Next &raquo;'], $link['label']) !!}
+                            </span>
+                        @else
+                            <a href="{{ $link['url'] }}"
+                                style="padding: 6px 12px; background: white; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s ease;"
+                                onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='white'">
+                                {!! str_replace(['&laquo; Previous', 'Next &raquo;'], ['&laquo; Prev', 'Next &raquo;'], $link['label']) !!}
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
+
+            </div>
+        @endif
     </div>
 @endsection

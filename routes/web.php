@@ -12,6 +12,8 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\Sirkulasi\ApprovalController;
 use App\Http\Controllers\Admin\Sirkulasi\LoanController;
 use App\Http\Controllers\Admin\Sirkulasi\ReturnController;
+use App\Http\Controllers\Admin\AdminManagementController;
+use App\Http\Controllers\Admin\AkunPenggunaController;
 
 /* =====================
 | USER CONTROLLERS
@@ -19,20 +21,15 @@ use App\Http\Controllers\Admin\Sirkulasi\ReturnController;
 use App\Http\Controllers\User\AuthController;
 use App\Http\Controllers\User\UserAuthController;
 use App\Http\Controllers\User\LoanRequestController;
+use App\Http\Controllers\User\ProfileController;
 use App\Http\Controllers\Auth\LogoutController;
 use Illuminate\Support\Facades\Auth;
-
-/* =====================
-| DEFAULT
-===================== */
 
 Route::get('/', function () {
     return redirect()->route('admin.login');
 });
 
-/* =====================
-| ADMIN AUTH
-===================== */
+/* ADMIN AUTH*/
 Route::prefix('admin')->group(function () {
 
     Route::get('/login', [AdminAuthController::class, 'login'])
@@ -50,9 +47,18 @@ Route::prefix('admin')->group(function () {
     });
 });
 
-/* =====================
-| ADMIN - MANAJEMEN BUKU
-===================== */
+// ROUTE MANAJEMEN ADMIN
+Route::get('/manajemen-admin', [AdminManagementController::class, 'index'])->name('admin.management.index');
+Route::post('/manajemen-admin', [AdminManagementController::class, 'store'])->name('admin.management.store');
+Route::delete('/manajemen-admin/{admin}', [AdminManagementController::class, 'destroy'])
+     ->name('admin.management.destroy');
+// ROUTE MANAJEMEN AKUN PENGGUNA
+Route::get('/akun-pengguna', [AkunPenggunaController::class, 'index'])->name('admin.akun_pengguna.index');
+// Pastikan parameter di sini adalah {user}
+Route::delete('/akun-pengguna/{user}', [AkunPenggunaController::class, 'destroy'])
+     ->name('admin.akun_pengguna.destroy');
+
+/*ADMIN - MANAJEMEN BUKU*/
 Route::prefix('admin')->group(function () {
 
     Route::get('/books', [BookController::class, 'index'])->name('admin.books');
@@ -79,25 +85,25 @@ Route::prefix('admin/sirkulasi')->group(function () {
     Route::get('/permohonan', [ApprovalController::class, 'index'])
         ->name('sirkulasi.approvals.index');
 
-    Route::get('/approval/{id}/step-1', [ApprovalController::class, 'step1'])
+    Route::get('/approval/{LoanRequest}/step-1', [ApprovalController::class, 'step1'])
         ->name('sirkulasi.approvals.step1');
 
-    Route::get('/approval/{id}/step-2', [ApprovalController::class, 'step2'])
+    Route::get('/approval/{LoanRequest}/step-2', [ApprovalController::class, 'step2'])
         ->name('sirkulasi.approvals.step2');
 
-    Route::post('/approvals/{id}/quick-add-book', [ApprovalController::class, 'storeQuickBook'])
+    Route::post('/approvals/{LoanRequest}/quick-add-book', [ApprovalController::class, 'storeQuickBook'])
         ->name('sirkulasi.approvals.quick_add_book');
 
-    Route::post('/approval/{id}/step-2', [ApprovalController::class, 'storeStep2'])
+    Route::post('/approval/{LoanRequest}/step-2', [ApprovalController::class, 'storeStep2'])
         ->name('sirkulasi.approvals.step2.store');
 
-    Route::get('/approval/{id}/step-3', [ApprovalController::class, 'step3'])
+    Route::get('/approval/{LoanRequest}/step-3', [ApprovalController::class, 'step3'])
         ->name('sirkulasi.approvals.step3');
 
-    Route::post('/approval/{id}/final', [ApprovalController::class, 'store'])
+    Route::post('/approval/{LoanRequest}/final', [ApprovalController::class, 'store'])
         ->name('sirkulasi.approvals.final');
 
-    Route::put('/approval/{id}/reject', [ApprovalController::class, 'reject'])
+    Route::put('/approval/{LoanRequest}/reject', [ApprovalController::class, 'reject'])
         ->name('sirkulasi.approvals.reject');
 
     // Loans
@@ -138,16 +144,14 @@ Route::prefix('pengembalian')->name('sirkulasi.returns.')->group(function () {
     Route::get('/riwayat/{loan}', [ReturnController::class, 'show'])
         ->name('show');
 
-    Route::get('/riwayatall', [ReturnController::class, 'allHistory'])
-        ->name('history.all');
 });
 
 /* =====================
 | USER AUTH
 ===================== */
-Route::get('/login', [AuthController::class, 'login'])->name('user.login');
-Route::post('/login', [AuthController::class, 'process'])->name('user.login.process');
-Route::post('/logout', [AuthController::class, 'userLogout'])->name('user.logout');
+Route::get('/login', [UserAuthController::class, 'login'])->name('user.login');
+Route::post('/login', [UserAuthController::class, 'process'])->name('user.login.process');
+Route::post('/logout', [UserAuthController::class, 'userLogout'])->name('user.logout');
 
 Route::get('/register', [UserAuthController::class, 'register'])->name('user.register');
 Route::post('/register', [UserAuthController::class, 'registerProcess']);
@@ -156,11 +160,6 @@ Route::middleware('auth:web')->prefix('user')->group(function () {
     Route::get('/dashboard', fn() => view('frontend.user.dashboard'))
         ->name('user.dashboard');
 });
-/* GOOGLE LOGIN */
-Route::get('/login/google', [AuthController::class, 'redirectGoogle'])
-    ->name('login.google');
-
-Route::get('/login/google/callback', [AuthController::class, 'handleGoogle']);
 
 /* =====================
 | USER PEMINJAMAN
@@ -188,6 +187,11 @@ Route::middleware('auth')->prefix('user/peminjaman')->group(function () {
 
 
 Route::middleware('auth')->prefix('user')->group(function () {
+
+    // PROFILE ROUTES
+    Route::get('/profile', [ProfileController::class, 'index'])->name('user.profile.index');
+    Route::put('/profile', [ProfileController::class, 'updateProfile'])->name('user.profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('user.profile.password');
 
     Route::get('/loan-requests', [LoanRequestController::class, 'index'])
         ->name('user.loan_requests.index');

@@ -1,10 +1,11 @@
+{{-- Cetak Bukti Peminjaman Buku - Surat Jalan Peminjaman --}}
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Surat Jalan Peminjaman - LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</title>
+    <title>Surat Jalan Peminjaman - LOAN-{{ str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT) }}</title>
     <style>
         /* CSS Khusus Print (Kertas A4) */
         body {
@@ -128,8 +129,9 @@
 
     <div class="container">
         <div class="header">
-            <h2>SURAT BUKTI PEMINJAMAN PERPUSTAKAAN</h2>
-            <p><strong>ID TRANSAKSI:</strong> LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</p>
+            <h2>LAMPIRAN DAFTAR JUDUL PEMINJAMAN BUKU</h2>
+            <h2>PERPUSTAKAAN UMUM DAERAH KABUPATEN KARAWANG</h2>
+            <p><strong>ID TRANSAKSI:</strong> LOAN-{{ str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT) }}</p>
         </div>
 
         <table class="info-table">
@@ -140,6 +142,10 @@
             <tr>
                 <td class="info-label">Instansi</td>
                 <td>: {{ $loan->loanRequest->nama_instansi ?: 'Individu / Pribadi' }}</td>
+            </tr>
+            <tr>
+                <td class="info-label">Nomor Telepon</td>
+                <td>: {{ $loan->loanRequest->no_hp ?: '-' }}</td>
             </tr>
             <tr>
                 <td class="info-label">Tanggal Pinjam</td>
@@ -156,7 +162,7 @@
             {{-- TAMBAHAN: INFO ADMIN PENYETUJU --}}
             <tr>
                 <td class="info-label">Disetujui Oleh</td>
-                <td>: <strong>{{ $loan->approved_by ?? '-' }}</strong> (Admin Perpustakaan)</td>
+                <td>: <strong>{{ $loan->admin->name ?? '-' }}</strong> (Admin Perpustakaan)</td>
             </tr>
         </table>
 
@@ -217,7 +223,7 @@
                         <p>Petugas Perpustakaan,</p>
                         <br><br><br><br>
                         {{-- NAMA ADMIN OTOMATIS TERCETAK DI SINI --}}
-                        <p><strong>({{ $loan->approved_by ?? '.....................................' }})</strong></p>
+                        <p><strong>({{ $loan->admin->name ?? '.....................................' }})</strong></p>
                     </td>
                 </tr>
             </table>

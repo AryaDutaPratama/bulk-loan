@@ -4,67 +4,135 @@
 
 @section('content')
 
-<div class="step-indicator">
-    <div class="step active">
-        <div class="circle">1</div>
-        <span>Data Diri</span>
+    <div class="page-header">
+        <h1>Ajukan Peminjaman Buku</h1>
+        <p class="subtitle">Silakan isi formulir pengajuan sirkulasi di bawah ini.</p>
     </div>
-    <div class="line"></div>
-    <div class="step">
-        <div class="circle">2</div>
-        <span>Detail Peminjaman</span>
+
+    <div class="step-indicator">
+        <div class="step active">
+            <div class="circle">1</div>
+            <span>Data Diri</span>
+        </div>
+        <div class="line"></div>
+        <div class="step">
+            <div class="circle">2</div>
+            <span>Detail Pinjam</span>
+        </div>
+        <div class="line"></div>
+        <div class="step">
+            <div class="circle">3</div>
+            <span>Persetujuan</span>
+        </div>
     </div>
-    <div class="line"></div>
-    <div class="step">
-        <div class="circle">3</div>
-        <span>Persetujuan</span>
-    </div>
-</div>
 
-<h2>Data Diri & Instansi</h2>
+    <form method="POST" action="{{ url('user/peminjaman/step-1') }}" class="glass-card card-form"
+        style="max-width: 800px; margin: 0 auto;">
+        @csrf
 
-<form method="POST" action="{{ url('user/peminjaman/step-1') }}">
-    @csrf
+        <div class="form-section">
+            <h3>Data Diri Peminjam</h3>
 
-    <h3>Data Diri</h3>
-    <br> <label>Nama Lengkap </label>
-    <input type="text" name="nama_lengkap" placeholder="Nama Lengkap" required>
-    <label>Email Peminjam </label>
-    <input type="email" name="email_peminjam" placeholder="Email Peminjam" required>
-    <label>NIK / NIP / NIM</label>
-    <input type="text" name="no_identitas" placeholder="NIK / NIP / NIM" required>
-    <label>No HP</label>
-    <input type="text" name="no_hp" placeholder="No HP" required>
-    <label>Jabatan (Opsional)</label>
-    <input type="text" name="jabatan_peminjam" placeholder="Jabatan (Opsional)">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                <div class="form-group">
+                    <label>Nama Lengkap</label>
+                    <!-- Ditambahkan auth()->user()->name, atribut readonly, dan styling visual agar terlihat terkunci -->
+                    <input type="text" name="nama_lengkap" placeholder="Nama lengkap Anda" required maxlength="30"
+                        value="{{ old('nama_lengkap', $step1['nama_lengkap'] ?? auth()->user()->name) }}" readonly
+                        style="background-color: #e2e8f0; cursor: not-allowed; color: #475569;">
+                </div>
 
-    <hr>
+                <div class="form-group">
+                    <label>Email Peminjam</label>
+                    <!-- Ditambahkan atribut readonly dan styling visual -->
+                    <input type="email" name="email_peminjam" placeholder="Email aktif Anda" required maxlength="60"
+                        value="{{ old('email_peminjam', $step1['email_peminjam'] ?? auth()->user()->email) }}" readonly
+                        style="background-color: #e2e8f0; cursor: not-allowed; color: #475569;">
+                </div>
 
-    <h3>Data Instansi</h3>
-    <br>Nama Instansi
-    <input type="text" name="nama_instansi" placeholder="Nama Instansi" required>
+                <div class="form-group">
+                    <label>NIP / NIM / Kartu Anggota (No. Identitas)</label>
+                    <!-- Menambahkan auth()->user()->no_identitas -->
+                    <input type="text" name="no_identitas" placeholder="Nomor NIP/NIM/Kartu Anggota" required
+                        maxlength="30"
+                        value="{{ old('no_identitas', $step1['no_identitas'] ?? auth()->user()->no_identitas) }}">
+                </div>
 
-    jenis_instansi
-    <select name="jenis_instansi" required>
-        <option value="">-- Pilih Jenis Instansi --</option>
-        <option value="Sekolah">Sekolah</option>
-        <option value="Perusahaan">Perusahaan</option>
-        <option value="Pemerintahan">Pemerintahan</option>
-        <option value="Organisasi">Organisasi</option>
-    </select>
+                <div class="form-group">
+                    <label>No. HP / WhatsApp</label>
+                    <!-- Menambahkan auth()->user()->no_hp -->
+                    <input type="text" name="no_hp" placeholder="Nomor handphone/WA aktif" required maxlength="20"
+                        value="{{ old('no_hp', $step1['no_hp'] ?? auth()->user()->no_hp) }}">
+                </div>
 
-    Alamat Instansi
-    <textarea name="alamat_instansi" placeholder="Alamat Instansi" required></textarea>
-    Email Instansi (Opsional)
-    <input type="email" name="email_instansi" placeholder="Email Instansi (Opsional)">
-    Telepon Instansi (Opsional)
-    <input type="text" name="telepon_instansi" placeholder="Telepon Instansi (Opsional)">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>Jabatan</label>
+                    <input type="text" name="jabatan_peminjam" placeholder="Jabatan di instansi Anda" maxlength="30"
+                        value="{{ old('jabatan_peminjam', $step1['jabatan_peminjam'] ?? '') }}">
+                </div>
+            </div>
+        </div>
 
-    <div class="form-actions" style="margin-top:20px;">
-        <button type="submit" class="btn-primary">
-            Simpan & Lanjut Step 2 →
-        </button>
-    </div>
-</form>
+        <hr>
+
+        <div class="form-section">
+            <h3>Data Instansi</h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                <div class="form-group">
+                    <label>Nama Instansi</label>
+                    <!-- Ditambahkan auth()->user()->instansi sebagai default value, TIDAK ada atribut readonly -->
+                    <input type="text" name="nama_instansi" placeholder="Nama sekolah/instansi/perusahaan" required
+                        maxlength="60"
+                        value="{{ old('nama_instansi', $step1['nama_instansi'] ?? auth()->user()->instansi) }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Jenis Instansi</label>
+                    <select name="jenis_instansi" required>
+                        <option value="">-- Pilih Jenis Instansi --</option>
+                        <option value="Sekolah"
+                            {{ old('jenis_instansi', $step1['jenis_instansi'] ?? '') == 'Sekolah' ? 'selected' : '' }}>
+                            Sekolah / Universitas</option>
+                        <option value="Perusahaan"
+                            {{ old('jenis_instansi', $step1['jenis_instansi'] ?? '') == 'Perusahaan' ? 'selected' : '' }}>
+                            Perusahaan / Swasta</option>
+                        <option value="Pemerintahan"
+                            {{ old('jenis_instansi', $step1['jenis_instansi'] ?? '') == 'Pemerintahan' ? 'selected' : '' }}>
+                            Instansi Pemerintahan</option>
+                        <option value="Organisasi"
+                            {{ old('jenis_instansi', $step1['jenis_instansi'] ?? '') == 'Organisasi' ? 'selected' : '' }}>
+                            Organisasi / Komunitas</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>Alamat Instansi</label>
+                    <textarea name="alamat_instansi" placeholder="Alamat lengkap instansi" rows="3" required>{{ old('alamat_instansi', $step1['alamat_instansi'] ?? '') }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Email Instansi (Opsional)</label>
+                    <input type="email" name="email_instansi" placeholder="Email resmi instansi" maxlength="30"
+                        value="{{ old('email_instansi', $step1['email_instansi'] ?? '') }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Telepon Instansi (Opsional)</label>
+                    <input type="text" name="telepon_instansi" placeholder="No. telepon resmi instansi" maxlength="20"
+                        value="{{ old('telepon_instansi', $step1['telepon_instansi'] ?? '') }}">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions" style="margin-top: 30px;">
+            <a href="{{ route('user.loan_requests.index') }}" class="btn-secondary">
+                Batal
+            </a>
+            <button type="submit" class="btn-primary">
+                Lanjut Step 2
+            </button>
+        </div>
+    </form>
 
 @endsection

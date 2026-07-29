@@ -8,13 +8,14 @@ use Illuminate\Notifications\Notifiable;
 class Admin extends Authenticatable
 {
     use Notifiable;
-
-    protected $table = 'admins'; // WAJIB kalau tabel namanya admins
+    protected $table = 'admins'; 
+     protected $primaryKey = 'admin_id';
 
     protected $fillable = [
         'name',
-        'email',
+        'email', 
         'password',
+        'role', 
     ];
 
     protected $hidden = [

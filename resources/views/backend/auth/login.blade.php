@@ -1,33 +1,129 @@
 @extends('layouts.auth')
 
 @section('content')
-    <div class="login-bg">z
-        <div class="login-card">
+    <div class="login-bg">
+        <!-- Floating Bubbles -->
+        <span class="bubble"
+            style="width: 80px; height: 80px; left: 8%; animation-duration: 18s; animation-delay: 0s;"></span>
+        <span class="bubble"
+            style="width: 120px; height: 120px; left: 22%; animation-duration: 25s; animation-delay: 2s;"></span>
+        <span class="bubble"
+            style="width: 60px; height: 60px; left: 38%; animation-duration: 15s; animation-delay: 5s;"></span>
+        <span class="bubble"
+            style="width: 90px; height: 90px; left: 52%; animation-duration: 22s; animation-delay: 1s;"></span>
+        <span class="bubble"
+            style="width: 140px; height: 140px; left: 68%; animation-duration: 28s; animation-delay: 7s;"></span>
+        <span class="bubble"
+            style="width: 75px; height: 75px; left: 86%; animation-duration: 19s; animation-delay: 3.5s;"></span>
 
-            {{-- Login Admin --}}
-            {{-- ICON ORANG --}}
-            <div class="login-icon">
-                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                        d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"
-                        fill="#1e3a8a" />
-                </svg>
+        <div class="login-container">
+            <!-- Left Side: Branding and Illustration -->
+            <div class="login-left">
+                <!-- Curve divider SVG -->
+                <div class="curve-divider">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <path d="M 0,0 Q 80,35 30,65 T 0,100 Z" />
+                    </svg>
+                </div>
+
+                <div class="brand-header">
+                    <div class="brand-logo">
+                        {{-- <img src="{{ asset('images/logo_perpustakaan.png') }}" alt="Logo Perpustakaan"> --}}
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-title">PERPUSTAKAAN</span>
+                        <span class="brand-subtitle">Kabupaten Karawang</span>
+                    </div>
+                </div>
+
+                <div class="illustration-container">
+                    <img src="{{ asset('images/logo_perpusda.png') }}" alt="Library Illustration" class="illustration-img">
+                </div>
+
+                <div class="brand-footer">
+                    &copy; 2026 ABF Arya-Bayu_Fakhri.
+                </div>
             </div>
 
+            <!-- Right Side: Login Form -->
+            <div class="login-right">
+                <div class="login-form-wrapper">
+                    <h2>Admin Login</h2>
 
-            <h2>Admin Login</h2>
+                    @if (session('error'))
+                        <div class="error-alert">
+                            <span class="error-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path
+                                        d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                                    </path>
+                                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                </svg>
+                            </span>
+                            <span class="error-msg">{{ session('error') }}</span>
+                        </div>
+                    @endif
 
-            @if (session('error'))
-                <div class="error">{{ session('error') }}</div>
-            @endif
+                    <form method="POST" action="{{ route('admin.login.process') }}">
+                        @csrf
+                        <div class="input-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" placeholder="Masukkan email" required
+                                autocomplete="email">
+                        </div>
 
-            <form method="POST" action="{{ route('admin.login.process') }}">
-                @csrf
-                <input type="email" name="email" placeholder="Email" required>
-                <input type="password" name="password" placeholder="Password" required>
-                <button type="submit">LOGIN</button>
-            </form>
+                        <div class="input-group" style="position: relative;">
+                            <label for="password">Password</label>
+                            <input type="password" name="password" id="password" placeholder="Masukkan Password" required
+                                style="padding-right: 40px;">
 
+                            <button type="button" id="togglePassword"
+                                style="position: absolute; right: 12px; top: 40px; background: transparent; border: none; cursor: pointer; color: #94a3b8; padding: 0; display: flex; align-items: center; justify-content: center;">
+                                <!-- Ikon Mata (Terlihat) -->
+                                <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="30" height="15"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <button type="submit" class="btn-submit">LOGIN</button>
+                    </form>
+                </div>
+            </div>
         </div>
+
+        <script>
+            // Ambil elemen dari DOM
+            const togglePassword = document.querySelector('#togglePassword');
+            const password = document.querySelector('#password');
+            const eyeIcon = document.querySelector('#eyeIcon');
+
+            // SVG Paths untuk bentuk mata
+            const svgEye =
+                '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+            const svgEyeSlash =
+                '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+
+            // Tambahkan event listener saat tombol diklik
+            togglePassword.addEventListener('click', function() {
+                // Toggle tipe atribut input
+                const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+                password.setAttribute('type', type);
+
+                if (type === 'text') {
+                    eyeIcon.innerHTML = svgEyeSlash;
+                    togglePassword.style.color = '#3b82f6'; // Berubah warna agar interaktif
+                } else {
+                    eyeIcon.innerHTML = svgEye;
+                    togglePassword.style.color = '#94a3b8';
+                }
+            });
+        </script>
     </div>
 @endsection

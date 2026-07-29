@@ -1,137 +1,237 @@
 @extends('layouts.admin')
 
 @section('content')
-    <div class="page-header">
-        {{-- Indikator Stepper Sederhana --}}
-        <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 20px;">
-            <div
-                style="background: #0d6efd; color: white; padding: 8px 20px; border-radius: 20px; font-weight: bold; font-size: 14px;">
-                1. Verifikasi Data
-            </div>
-            <div style="color: #adb5bd;">
-                <i class="fa fa-chevron-right"></i>
-            </div>
-            <div
-                style="background: #e9ecef; color: #6c757d; padding: 8px 20px; border-radius: 20px; font-weight: bold; font-size: 14px;">
-                2. Cek Kondisi Buku
-            </div>
-        </div>
-
-        <div>
-            <h1>STEP 1 - Verifikasi Permohonan</h1>
-            <p>Cek kembali data peminjam sebelum melakukan pembongkaran dan pengecekan fisik buku.</p>
-        </div>
-    </div>
-
-    <div class="card" style="margin-bottom: 20px; padding: 20px;">
-        <h3 style="border-bottom: 2px solid #f8f9fa; padding-bottom: 10px; margin-bottom: 15px; color: #0d6efd;">Data Pemohon
-        </h3>
-        <table class="table-detail" style="width: 100%; text-align: left; font-size: 15px;">
-            <tr>
-                <td width="200" style="padding: 8px 0; font-weight: 600;">Nama Lengkap</td>
-                <td style="padding: 8px 0;">: {{ $loan->loanRequest->nama_lengkap ?? $loan->loanRequest->user->name }}</td>
-            </tr>
-            <tr>
-                <td style="padding: 8px 0; font-weight: 600;">Email Peminjam</td>
-                <td style="padding: 8px 0;">: {{ $loan->loanRequest->email_peminjam ?? $loan->loanRequest->user->email }}
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 8px 0; font-weight: 600;">No. Identitas</td>
-                <td style="padding: 8px 0;">: {{ $loan->loanRequest->no_identitas ?? '-' }}</td>
-            </tr>
-            <tr>
-                <td style="padding: 8px 0; font-weight: 600;">No. HP / WhatsApp</td>
-                <td style="padding: 8px 0;">: {{ $loan->loanRequest->no_hp ?? '-' }}</td>
-            </tr>
-        </table>
-    </div>
-
-    <div class="card" style="margin-bottom: 20px; padding: 20px;">
-        <h3 style="border-bottom: 2px solid #f8f9fa; padding-bottom: 10px; margin-bottom: 15px; color: #0d6efd;">Data
-            Instansi</h3>
-        <table class="table-detail" style="width: 100%; text-align: left; font-size: 15px;">
-            <tr>
-                <td width="200" style="padding: 8px 0; font-weight: 600;">Nama Instansi</td>
-                <td style="padding: 8px 0;">: {{ $loan->loanRequest->nama_instansi ?: 'Individu / Pribadi' }}</td>
-            </tr>
-            <tr>
-                <td style="padding: 8px 0; font-weight: 600;">Jenis Instansi</td>
-                <td style="padding: 8px 0;">: {{ $loan->loanRequest->jenis_instansi ?: '-' }}</td>
-            </tr>
-        </table>
-    </div>
-
-    <div class="card" style="margin-bottom: 20px; padding: 20px;">
-        <h3 style="border-bottom: 2px solid #f8f9fa; padding-bottom: 10px; margin-bottom: 15px; color: #0d6efd;">Detail
-            Peminjaman & Status</h3>
-
-        {{-- LOGIKA PENGHITUNG KETERLAMBATAN --}}
-        @php
-            \Carbon\Carbon::setLocale('id');
-            $jatuhTempo = \Carbon\Carbon::parse($loan->tanggal_jatuh_tempo)->startOfDay();
-            $sekarang = \Carbon\Carbon::now()->startOfDay();
-
-            // Hitung selisih hari. Negatif berarti hari H sudah terlewat
-            $selisihHari = $sekarang->diffInDays($jatuhTempo, false);
-
-            $statusBadge = '';
-            if ($selisihHari < 0) {
-                $statusBadge =
-                    '<span style="background-color: #dc3545; color: white; padding: 5px 12px; border-radius: 4px; font-weight: bold; font-size: 13px;"><i class="fa fa-exclamation-triangle"></i> Terlambat ' .
-                    abs(intval($selisihHari)) .
-                    ' Hari</span>';
-            } elseif ($selisihHari == 0) {
-                $statusBadge =
-                    '<span style="background-color: #ffc107; color: #000; padding: 5px 12px; border-radius: 4px; font-weight: bold; font-size: 13px;"><i class="fa fa-bell"></i> Jatuh Tempo Hari Ini</span>';
-            } else {
-                $statusBadge =
-                    '<span style="background-color: #198754; color: white; padding: 5px 12px; border-radius: 4px; font-weight: bold; font-size: 13px;"><i class="fa fa-check"></i> Aman (Sisa ' .
-                    intval($selisihHari) .
-                    ' Hari)</span>';
-            }
-        @endphp
-
-        <table class="table-detail" style="width: 100%; text-align: left; font-size: 15px;">
-            <tr>
-                <td width="200" style="padding: 12px 0; font-weight: 600;">ID Transaksi</td>
-                <td style="padding: 12px 0;">: <strong>LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</strong></td>
-            </tr>
-            <tr>
-                <td style="padding: 12px 0; font-weight: 600;">Tanggal Pinjam</td>
-                <td style="padding: 12px 0;">: {{ \Carbon\Carbon::parse($loan->tanggal_pinjam)->translatedFormat('d F Y') }}
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 12px 0; font-weight: 600;">Tanggal Jatuh Tempo</td>
-                <td style="padding: 12px 0; display: flex; align-items: center; gap: 10px;">
-                    : {{ $jatuhTempo->translatedFormat('d F Y') }}
-                    {!! $statusBadge !!}
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 12px 0; font-weight: 600;">Total Buku Dipinjam</td>
-                <td style="padding: 12px 0;">:
-                    <span style="background: #e9ecef; padding: 4px 10px; border-radius: 4px; font-weight: bold;">
-                        {{ $loan->items->sum('qty') }} Eksemplar
-                    </span>
-                </td>
-            </tr>
-        </table>
-    </div>
-
-    {{-- TOMBOL AKSI --}}
-    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-        <a href="{{ route('sirkulasi.returns.index') }}" class="btn-secondary"
-            style="padding: 10px 20px; text-decoration: none;">
-            Kembali
+{{-- BREADCRUMB & HEADER SECTION --}}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ route('sirkulasi.returns.index') }}" class="text-decoration-none text-muted d-inline-flex align-items-center mb-2 returns-back-link">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Kembali ke Sirkulasi
         </a>
-        {{-- Lanjut ke route Step 2 pengembalian milikmu --}}
-        <form action="{{ route('sirkulasi.returns.step2') }}" method="GET">
-            <input type="hidden" name="loan_id" value="{{ $loan->id }}">
-            <button type="submit" class="btn-primary" style="padding: 10px 20px; font-weight: bold;">
-                Lanjut Cek Fisik Buku &nbsp;<i class="fa fa-arrow-right"></i>
-            </button>
-        </form>
+        <h1 class="h3 mb-1 text-dark returns-title">Proses Pengembalian Buku</h1>
+        <p class="text-muted mb-0 returns-subtitle">Langkah 1: Verifikasi kecocokan identitas peminjam</p>
     </div>
+</div>
+
+{{-- STEPPER --}}
+<div class="stepper mb-4">
+    <div class="step active">
+        <div class="circle">1</div>
+        <span>Verifikasi Data</span>
+    </div>
+    <div class="line"></div>
+    <div class="step">
+        <div class="circle">2</div>
+        <span>Cek Kondisi Buku</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    {{-- LEFT COLUMN: PEMOHON & INSTANSI INFO --}}
+    <div class="col-lg-7">
+        {{-- DATA PEMOHON CARD --}}
+        <div class="card-form mb-4 returns-card">
+            <div class="d-flex align-items-center mb-4">
+                <div class="returns-icon-wrapper">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="mb-0 text-dark returns-card-title">Data Diri Pemohon</h4>
+                    <p class="text-muted mb-0 returns-card-subtitle">Informasi pribadi penanggung jawab peminjaman</p>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="p-3 returns-info-box">
+                        <span class="text-muted d-block mb-1 returns-info-label">Nama Lengkap</span>
+                        <span class="text-dark returns-info-value">{{ $loan->loanRequest->nama_lengkap ?? $loan->loanRequest->user->name }}</span>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 returns-info-box">
+                        <span class="text-muted d-block mb-1 returns-info-label">No. Identitas (NIK/KTP)</span>
+                        <span class="text-dark returns-info-value">{{ $loan->loanRequest->no_identitas ?? '-' }}</span>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 returns-info-box">
+                        <span class="text-muted d-block mb-1 returns-info-label">Nomor HP / WhatsApp</span>
+                        <span class="text-dark returns-info-value">{{ $loan->loanRequest->no_hp ?? '-' }}</span>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 returns-info-box">
+                        <span class="text-muted d-block mb-1 returns-info-label">Email Aktif</span>
+                        <span class="text-dark returns-info-value-email">{{ $loan->loanRequest->email_peminjam ?? $loan->loanRequest->user->email }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- DATA INSTANSI CARD --}}
+        <div class="card-form returns-card">
+            <div class="d-flex align-items-center mb-4">
+                <div class="returns-icon-wrapper">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                        <line x1="9" y1="22" x2="9" y2="16"></line>
+                        <line x1="15" y1="22" x2="15" y2="16"></line>
+                        <line x1="9" y1="16" x2="15" y2="16"></line>
+                        <path d="M8 6h2v2H8V6zm4 0h2v2h-2V6zm4 0h2v2h-2V6zm-8 4h2v2H8v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-8 4h2v2H8v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="mb-0 text-dark returns-card-title">Profil Instansi</h4>
+                    <p class="text-muted mb-0 returns-card-subtitle">Asal lembaga pemohon yang meminjam buku</p>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="p-3 returns-info-box">
+                        <span class="text-muted d-block mb-1 returns-info-label">Nama Instansi</span>
+                        <span class="text-dark returns-info-value">{{ $loan->loanRequest->nama_instansi ?: 'Individu / Pribadi' }}</span>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 returns-info-box">
+                        <span class="text-muted d-block mb-1 returns-info-label">Jenis Instansi</span>
+                        <span class="text-dark returns-info-value">{{ $loan->loanRequest->jenis_instansi ?: '-' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- RIGHT COLUMN: LOAN STATS & OVERDUE INDICATORS --}}
+    <div class="col-lg-5">
+        <div class="card-form h-100 returns-card-sidebar">
+            <div>
+                <div class="d-flex align-items-center mb-4">
+                    <div class="returns-icon-wrapper">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 text-dark returns-card-title">Detail Peminjaman</h4>
+                        <p class="text-muted mb-0 returns-card-subtitle">Informasi sirkulasi dan status keterlambatan</p>
+                    </div>
+                </div>
+
+                {{-- LOGIKA PENGHITUNG KETERLAMBATAN --}}
+                @php
+                \Carbon\Carbon::setLocale('id');
+                $jatuhTempo = \Carbon\Carbon::parse($loan->tanggal_jatuh_tempo)->startOfDay();
+                $sekarang = \Carbon\Carbon::now()->startOfDay();
+                $selisihHari = $sekarang->diffInDays($jatuhTempo, false);
+
+                $badgeColor = '#10b981';
+                $badgeBg = 'rgba(16, 185, 129, 0.08)';
+                $badgeText = 'Aman (Sisa ' . intval($selisihHari) . ' Hari)';
+
+                if ($selisihHari < 0) {
+                    $badgeColor = '#ef4444';
+                    $badgeBg = 'rgba(239, 68, 68, 0.08)';
+                    $badgeText = 'Terlambat ' . abs(intval($selisihHari)) . ' Hari';
+                } elseif ($selisihHari == 0) {
+                    $badgeColor = '#f59e0b';
+                    $badgeBg = 'rgba(245, 158, 11, 0.08)';
+                    $badgeText = 'Jatuh Tempo Hari Ini';
+                }
+                @endphp
+
+                    <div class="row g-3">
+                    <div class="col-12">
+                        <div class="p-3 returns-info-box d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted d-block mb-1 returns-info-label">ID Transaksi</span>
+                                <span class="text-dark returns-transaction-id">LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</span>
+                            </div>
+                            <div style="background: {{ $badgeBg }}; color: {{ $badgeColor }};" class="returns-badge-custom">
+                                @if ($selisihHari < 0)
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" class="me-1">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                    </svg>
+                                @elseif ($selisihHari == 0)
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" class="me-1">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                    </svg>
+                                @else
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" class="me-1">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                    </svg>
+                                @endif
+                                {{ $badgeText }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <div class="p-3 returns-info-box">
+                            <span class="text-muted d-block mb-1 returns-info-label">Tanggal Pinjam</span>
+                            <span class="text-dark returns-info-value">{{ \Carbon\Carbon::parse($loan->tanggal_pinjam)->translatedFormat('d M Y') }}</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <div class="p-3 returns-info-box">
+                            <span class="text-muted d-block mb-1 returns-info-label">Tanggal Jatuh Tempo</span>
+                            <span class="text-dark returns-info-value">{{ $jatuhTempo->translatedFormat('d M Y') }}</span>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="p-3 returns-highlight-box">
+                            <span class="text-muted d-block mb-1 returns-info-label">Total Buku Dipinjam</span>
+                            <span class="text-dark returns-highlight-value">{{ $loan->items->sum('qty') }} <span class="returns-highlight-unit">Eksemplar</span></span>
+                        </div>
+                    </div>
+            </div>
+        </div>
+
+        {{-- SYSTEM ACTIONS BAR --}}
+        <div class="d-flex justify-content-between align-items-center p-4" style="background: #ffffff; border-radius: 20px; box-shadow: var(--shadow-premium); border: 1px solid #f1f5f9; margin-top: 24px;">
+            <a href="{{ route('sirkulasi.returns.index') }}" class="btn btn-secondary d-inline-flex align-items-center"
+                style="display:inline-flex; align-items:center; gap:6px; background:rgba(0,119,182,0.06); color:var(--primary-purple); border:1px solid rgba(0,119,182,0.15); padding: 12px 24px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; transition:all 0.3s; height:46px; box-sizing:border-box;"
+                onmouseover="this.style.background='rgba(0,119,182,0.12)'; this.style.borderColor='var(--primary-purple)';"
+                onmouseout="this.style.background='rgba(0,119,182,0.06)'; this.style.borderColor='rgba(0,119,182,0.15)';">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" class="me-1">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Kembali
+            </a>
+
+            <form action="{{ route('sirkulasi.returns.step2') }}" method="GET" class="m-0">
+                <input type="hidden" name="loan_id" value="{{ $loan->loan_id }}">
+                <button type="submit" class="btn btn-primary d-inline-flex align-items-center"
+                    style="padding: 12px 28px; border-radius: 12px; font-weight: 700; font-size: 14px; background: linear-gradient(135deg, var(--primary-purple), var(--accent-purple)); border: none; box-shadow: 0 4px 14px rgba(0, 119, 182, 0.3); color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 46px; box-sizing: border-box;">
+                    Lanjut Cek Fisik Buku
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" class="ms-1">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </button>
+            </form>
+        </div>
+        </div>
+    </div>
+</div>
 @endsection

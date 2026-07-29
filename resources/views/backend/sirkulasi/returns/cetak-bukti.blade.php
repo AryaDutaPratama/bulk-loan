@@ -1,9 +1,10 @@
+{{-- Cetak Bukti Pengembalian Buku - Tanda Terima Pengembalian --}}
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
-    <title>Bukti Pengembalian - LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</title>
+    <title>Bukti Pengembalian - LOAN-{{ str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT) }}</title>
     <style>
         body {
             font-family: 'Times New Roman', Times, serif;
@@ -90,7 +91,7 @@
 
     <div class="kop-surat">
         <h2>TANDA TERIMA PENGEMBALIAN BUKU</h2>
-        <p><strong>ID TRANSAKSI: LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</strong></p>
+        <p><strong>ID TRANSAKSI: LOAN-{{ str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT) }}</strong></p>
     </div>
 
     <table class="info-table">
@@ -109,7 +110,7 @@
         {{-- TAMBAHKAN BARIS INI --}}
         <tr>
             <td><strong>Disetujui Oleh (Admin)</strong></td>
-            <td colspan="3">: {{ $loan->approved_by ?? '-' }}</td>
+            <td colspan="3">: {{ $loan->admin->name ?? '-' }}</td>
         </tr>
     </table>
 
@@ -128,24 +129,24 @@
         <tbody>
             {{-- SORTING OTOMATIS: KATEGORI A-Z -> JUDUL A-Z --}}
             @php
-                $sortedItems = $loan->items
-                    ->sortBy(function ($item) {
-                        $cat = $item->book->category ? $item->book->category->nama : 'ZZZ';
-                        return $cat . ' - ' . $item->book->judul;
-                    })
-                    ->values();
+            $sortedItems = $loan->items
+            ->sortBy(function ($item) {
+            $cat = $item->book->category ? $item->book->category->nama : 'ZZZ';
+            return $cat . ' - ' . $item->book->judul;
+            })
+            ->values();
             @endphp
 
             @foreach ($sortedItems as $index => $item)
-                <tr>
-                    <td align="center">{{ $loop->iteration }}</td>
-                    <td>{{ $item->book->judul }}</td>
-                    <td align="center">{{ optional($item->book->category)->nama ?? '-' }}</td>
-                    <td align="center"><strong>{{ $item->qty }}</strong></td>
-                    <td align="center">{{ $item->qty_baik ?? 0 }}</td>
-                    <td align="center">{{ $item->qty_rusak ?? 0 }}</td>
-                    <td align="center">{{ $item->qty_hilang ?? 0 }}</td>
-                </tr>
+            <tr>
+                <td align="center">{{ $loop->iteration }}</td>
+                <td>{{ $item->book->judul }}</td>
+                <td align="center">{{ optional($item->book->category)->nama ?? '-' }}</td>
+                <td align="center"><strong>{{ $item->qty }}</strong></td>
+                <td align="center">{{ $item->qty_baik ?? 0 }}</td>
+                <td align="center">{{ $item->qty_rusak ?? 0 }}</td>
+                <td align="center">{{ $item->qty_hilang ?? 0 }}</td>
+            </tr>
             @endforeach
         </tbody>
     </table>

@@ -1,3 +1,4 @@
+{{-- Cetak Laporan PDF (Keseluruhan) - Laporan Riwayat Pengembalian Buku --}}
 <!DOCTYPE html>
 <html lang="id">
 
@@ -145,12 +146,12 @@
                 @forelse ($loans as $loan)
                     <tr>
                         <td class="text-center">{{ $loop->iteration }}</td>
-                        <td class="text-center">LOAN-{{ str_pad($loan->id, 4, '0', STR_PAD_LEFT) }}</td>
+                        <td class="text-center">LOAN-{{ str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT) }}</td>
                         <td>{{ $loan->loanRequest->nama_lengkap ?? '-' }}</td>
                         <td>{{ $loan->loanRequest->nama_instansi ?: 'Individu' }}</td>
                         <td class="text-center">{{ \Carbon\Carbon::parse($loan->tanggal_pinjam)->format('d/m/y') }}</td>
                         <td class="text-center">{{ \Carbon\Carbon::parse($loan->updated_at)->format('d/m/y') }}</td>
-                        <td class="text-center" style="font-style: italic;">{{ $loan->approved_by ?? '-' }}</td>
+                        <td class="text-center" style="font-style: italic;">{{ $loan->admin->name ?? '-' }}</td>
                         <td>
                             <ul style="margin: 0; padding-left: 15px;">
                                 @foreach ($loan->items as $item)

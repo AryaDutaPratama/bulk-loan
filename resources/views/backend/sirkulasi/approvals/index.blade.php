@@ -65,16 +65,73 @@
 
                         {{-- 5. AKSI VERIFIKASI & TOLAK --}}
                         <td class="action-cell" align="center">
-                            <form action="{{ route('sirkulasi.approvals.step1', $request->id) }}" style="display:inline">
-                                <button class="btn-primary">Verifikasi</button>
+                            <form action="{{ route('sirkulasi.approvals.step1', $request->loan_request_id) }}"
+                                style="display:inline">
+                                <button type="submit" class="btn-primary">Verifikasi</button>
                             </form>
 
-                            <form action="{{ route('sirkulasi.approvals.reject', $request->id) }}" method="POST"
-                                style="display:inline" onsubmit="return confirm('Yakin ingin menolak permohonan ini?');">
-                                @csrf
-                                @method('PUT')
-                                <button class="btn-delete">Tolak</button>
-                            </form>
+                            <!-- Tombol Trigger Modal -->
+                            <button type="button" class="btn-delete" data-bs-toggle="modal"
+                                data-bs-target="#rejectModal{{ $request->loan_request_id }}">
+                                Tolak
+                            </button>
+
+                            <!-- Modal Penolakan -->
+                            <div class="modal fade" id="rejectModal{{ $request->loan_request_id }}" tabindex="-1"
+                                aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content border-0 shadow-lg"
+                                        style="text-align: left; border-radius: 16px;">
+
+                                        <!-- Header Modal (Tanpa background warna) -->
+                                         <div class="modal-header"
+                                            style="border-radius: 12px 12px 0 0; border-bottom: none; padding: 1rem 1.5rem; background-color: var(--primary-purple); color: white;">
+                                            <h5 class="modal-title fw-bold" style="font-size: 1.1rem;">
+                                                <i class="fa fa-exclamation-circle" style="margin-right: 6px;"></i>
+                                                Konfirmasi Penolakan
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                                aria-label="Close"></button>
+                                        </div>
+
+                                        <form action="{{ route('sirkulasi.approvals.reject', $request->loan_request_id) }}"
+                                            method="POST">
+                                            @csrf
+                                            @method('PUT')
+                                            <div class="modal-body px-4 pt-3 pb-2">
+                                                <p class="text-muted mb-3" style="font-size: 14px;">
+                                                    Anda akan menolak pengajuan dari
+                                                    <strong>{{ $request->nama_lengkap ?? $request->user->name }}</strong>.
+
+                                                </p>
+
+                                                <div class="form-group mb-0">
+                                                    <label class="form-label" style="font-weight: 600; color: #495057;">
+                                                        Pesan Penolakan *
+                                                    </label>
+                                                    <textarea name="alasan_penolakan" class="form-control bg-light" rows="10" required
+                                                        style="border-radius: 12px; border: 1px solid #ced4da; padding: 12px; resize: none;"
+                                                        placeholder="Tuliskan alasan penolakan..."></textarea>
+                                                </div>
+                                            </div>
+
+                                            <!-- Footer Modal: Layout block untuk tombol full width atas-bawah -->
+                                            <div class="modal-footer border-0 px-4 pb-4 pt-3" style="display: block;">
+                                                <button type="submit" class="btn btn-light rounded-pill py-2 w-100 mb-2"
+                                                    style="font-weight: 600; border: 1px solid #dee2e6; background-color: #dc3545; color: white;">
+                                                    Kirim Penolakan
+                                                </button>
+                                                <button type="button" class="btn btn-light rounded-pill py-2 w-100 m-0"
+                                                    data-bs-dismiss="modal"
+                                                    style="font-weight: 600; border: 1px solid #dee2e6;">
+                                                    Batal
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
                         </td>
                     </tr>
                 @empty
@@ -87,4 +144,28 @@
             </tbody>
         </table>
     </div>
+
+    <script>
+        function handleReject(event, form) {
+            event.preventDefault(); // Hentikan submit otomatis
+
+            // Tampilkan popup input alasan
+            let reason = prompt("Masukkan alasan penolakan untuk permohonan ini:");
+
+            // Jika admin menekan batal atau escape
+            if (reason === null) {
+                return false;
+            }
+
+            // Jika admin mengosongkan teks
+            if (reason.trim() === "") {
+                alert("Alasan penolakan wajib diisi!");
+                return false;
+            }
+
+            // Masukkan teks ke dalam input hidden dan submit form
+            form.querySelector('.alasan-input').value = reason;
+            form.submit();
+        }
+    </script>
 @endsection

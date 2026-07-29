@@ -11,16 +11,15 @@ use App\Models\Loan;
 use App\Models\LoanItem;
 use App\Models\LoanRequest;
 use Carbon\Carbon;
-
-
+use Illuminate\Support\Facades\Auth;
 
 class ApprovalController extends Controller
 {
     public function index()
     {
-        // UBAH 'category' MENJADI 'categories'
         $requests = LoanRequest::with(['user', 'categories'])
             ->where('status', 'pending')
+            ->whereNotNull('surat_pengajuan') // Kunci penahan data kosong
             ->latest()
             ->get();
 
@@ -29,7 +28,6 @@ class ApprovalController extends Controller
 
     public function step1($id)
     {
-        // UBAH 'category' MENJADI 'categories'
         $loan = LoanRequest::with(['categories', 'user'])
             ->findOrFail($id);
 
@@ -38,35 +36,16 @@ class ApprovalController extends Controller
 
     public function step2(Request $request, $id)
     {
+        //jika status permohonan bukan pending, redirect ke halaman index dengan pesan error
         $loan = LoanRequest::with('categories')->findOrFail($id);
-        if ($loan->status !== 'pending') {
-            return redirect()
-                ->route('sirkulasi.approvals.index')
-                ->with('error', 'Permohonan sudah diproses');
-        }
 
-
-        // 🔒 pastikan masih pending
         if ($loan->status !== 'pending') {
-            return redirect()
-                ->route('sirkulasi.approvals.index')
+            return redirect()->route('sirkulasi.approvals.index')
                 ->with('error', 'Status permohonan tidak valid');
-        }
-
-        // 🔒 pastikan step 1 sudah ada datanya
-        if (
-            !$loan->nama_lengkap ||
-            !$loan->nama_instansi ||
-            !$loan->jumlah_buku
-        ) {
-            return redirect()
-                ->route('sirkulasi.approvals.step1', $id)
-                ->with('error', 'Data pemohon belum lengkap');
         }
 
         $query = Book::with('category');
 
-        // SEARCH judul / penulis
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('judul', 'like', '%' . $request->search . '%')
@@ -74,184 +53,136 @@ class ApprovalController extends Controller
             });
         }
 
-        // FILTER kategori
         if ($request->filled('category_id')) {
             $query->where('category_id', $request->category_id);
         }
-
-        // hanya buku yang stoknya tersedia
+        // Hanya menampilkan buku yang memiliki jumlah tersedia lebih dari 0
         $query->whereRaw('(jumlah_total - jumlah_dipinjam) > 0');
-
-        $books = $query->get();
+        $books = $query->paginate(20);
         $categories = Category::all();
 
+        $selectedBooks = session('approval_books_' . $id, []);
 
-        return view('backend.sirkulasi.approvals.step2', compact(
-            'books',
-            'categories',
-            'id',
-            'loan'
-        ));
+        return view('backend.sirkulasi.approvals.step2', compact('books', 'categories', 'id', 'loan'));
     }
 
     public function storeStep2(Request $request, $id)
     {
-        // Validasi wajib isi nama admin penyetuju
-        $request->validate([
-            'approved_by' => 'required|string|max:255'
-        ], [
-            'approved_by.required' => 'Nama Admin Penyetuju wajib diisi!'
-        ]);
-
-        // books = [book_id => qty]
-        $booksWithQty = collect($request->books ?? [])
-            ->filter(fn($qty) => $qty > 0);
+        $loan = LoanRequest::findOrFail($id);
+        $booksWithQty = collect($request->books ?? [])->filter(fn($qty) => $qty > 0);
 
         if ($booksWithQty->isEmpty()) {
-            return back()->with('error', 'Pilih minimal 1 buku dengan qty > 0');
+            return back()->with('error', 'Pilih minimal 1 buku');
         }
 
-        // simpan buku dan nama admin ke session
-        session([
-            'approval_books_' . $id => $booksWithQty->toArray(),
-            'approved_by_' . $id    => $request->approved_by
-        ]);
+        // Hitung total kuantitas buku yang diinput admin
+        $totalSelectedQty = $booksWithQty->sum();
 
-        return redirect()
-            ->route('sirkulasi.approvals.step3', $id);
+        // VALIDASI: Total tidak boleh melebihi kuota pengajuan
+        if ($totalSelectedQty > $loan->jumlah_buku) {
+            return back()->with('error', "Total buku yang dipilih ($totalSelectedQty) melebihi batas pengajuan ({$loan->jumlah_buku} buku).");
+        }
+
+        // Simpan data buku yang dipilih ke session
+        session(['approval_books_' . $id => $booksWithQty->toArray()]);
+        return redirect()->route('sirkulasi.approvals.step3', $id);
     }
-
 
     public function step3($id)
     {
-        $loan = LoanRequest::with(['user', 'categories'])
-            ->findOrFail($id);
-
-
+        $loan = LoanRequest::with(['user', 'categories'])->findOrFail($id);
         $booksWithQty = session('approval_books_' . $id);
 
-        if (!$booksWithQty || count($booksWithQty) === 0) {
-            return redirect()
-                ->route('sirkulasi.approvals.step2', $id)
-                ->with('error', 'Silakan pilih buku terlebih dahulu');
-        }
-
-        // ⬅️ INI POTONGAN KODE KAMU
+        if (!$booksWithQty) return redirect()->route('sirkulasi.approvals.step2', $id);
+        // Ambil data buku berdasarkan ID yang disimpan di session
         $books = Book::with('category')
-            ->whereIn('id', array_keys($booksWithQty))
+            ->whereIn('book_id', array_keys($booksWithQty))
             ->get();
 
-        return view('backend.sirkulasi.approvals.step3', compact(
-            'loan',
-            'books',
-            'booksWithQty',
-            'id'
-        ));
+        return view('backend.sirkulasi.approvals.step3', compact('loan', 'books', 'booksWithQty', 'id'));
     }
 
-
-
-    public function reject($id)
+    public function reject(Request $request, $id)
     {
-        $request = LoanRequest::findOrFail($id);
-        $request->update(['status' => 'rejected']);
+        // Validasi agar admin wajib mengisi alasan
+        $request->validate([
+            'alasan_penolakan' => 'required|string'
+        ], [
+            'alasan_penolakan.required' => 'Alasan penolakan wajib diisi.'
+        ]);
 
-        return redirect()->back()->with('success', 'Permohonan ditolak');
+        // Update status permohonan menjadi ditolak dan simpan alasan penolakan
+        $loanRequest = LoanRequest::findOrFail($id);
+
+        $loanRequest->update([
+            'status' => 'rejected',
+            'alasan_penolakan' => $request->alasan_penolakan
+        ]);
+
+        return redirect()->route('sirkulasi.approvals.index')->with('success', 'Permohonan berhasil ditolak.');
     }
 
     public function store(Request $request, $id)
     {
-        $request->validate([
-            'bast_file' => 'required|file|mimes:pdf,jpg,jpeg,png'
-        ]);
-
+        $request->validate(['bast_file' => 'required|file|mimes:pdf,jpg,jpeg,png']);
         $bookIds = session('approval_books_' . $id, []);
-        $approvedBy = session('approved_by_' . $id); // Ambil nama admin dari session
 
-        if (empty($bookIds)) {
-            return back()->with('error', 'Data buku tidak ditemukan');
-        }
+        if (empty($bookIds)) return back()->with('error', 'Data buku tidak ditemukan');
 
-        // Tambahkan $approvedBy ke dalam klausa use() agar terbaca di dalam transaksi
-        DB::transaction(function () use ($request, $bookIds, $id, $approvedBy) {
-
-            // upload BAST
+        DB::transaction(function () use ($request, $bookIds, $id) {
+            // Simpan file BAST
             $path = $request->file('bast_file')->store('bast', 'public');
-
-            // buat loan aktif beserta nama admin penyetuju
             $loanRequest = LoanRequest::findOrFail($id);
 
-            // Hitung jatuh tempo berdasarkan input user (tgl_pinjam + durasi)
-            // Jika user tidak isi durasi, defaultnya pakai 7 hari
-            $durasiHari = $loanRequest->durasi_peminjaman ?? 7;
-
-            // Gunakan Carbon untuk memastikan penambahan harinya akurat
-            $tanggalPinjam = $loanRequest->tanggal_pinjam ? \Carbon\Carbon::parse($loanRequest->tanggal_pinjam) : now();
-            $jatuhTempo = (clone $tanggalPinjam)->addDays($durasiHari);
+            $adminId = auth('admin')->id();
 
             $loan = Loan::create([
-                'loan_request_id' => $id,
-                'tanggal_pinjam' => $tanggalPinjam,
-                'tanggal_jatuh_tempo' => $jatuhTempo,
+                'loan_request_id' => $loanRequest->loan_request_id,
+                'tanggal_pinjam' => $loanRequest->tanggal_pinjam ?? now(),
+                'tanggal_jatuh_tempo' => Carbon::parse($loanRequest->tanggal_pinjam)->addDays($loanRequest->durasi_peminjaman ?? 7),
                 'status' => 'on_loan',
                 'bast_admin' => $path,
-                'approved_by' => $approvedBy
+                'admin_id' => $adminId
             ]);
 
-            // simpan item + qty
             foreach ($bookIds as $bookId => $qty) {
                 LoanItem::create([
-                    'loan_id' => $loan->id,
+                    'loan_id' => $loan->loan_id,
                     'book_id' => $bookId,
                     'qty' => $qty
                 ]);
-
-                Book::where('id', $bookId)
-                    ->increment('jumlah_dipinjam', $qty);
+                Book::where('book_id', $bookId)->increment('jumlah_dipinjam', $qty);
             }
 
-            // Update status permohonan
-            LoanRequest::where('id', $id)->update([
+            $loanRequest->update([
                 'status' => 'approved',
                 'current_step' => 3,
                 'approved_at' => now()
             ]);
         });
 
-        // bersihkan semua session step yang berkaitan
-        session()->forget(['approval_books_' . $id, 'approved_by_' . $id]);
-
-        return redirect()
-            ->route('sirkulasi.approvals.index')
-            ->with('success', 'Peminjaman berhasil diaktifkan');
+        session()->forget(['approval_books_' . $id]);
+        return redirect()->route('sirkulasi.approvals.index')->with('success', 'Peminjaman aktif');
     }
 
-    // FITUR QUICK ADD BUKU (VERSI AJAX)
     public function storeQuickBook(Request $request, $id)
     {
         $request->validate([
-            'judul'         => 'required|string|max:255',
-            'penulis'       => 'required|string|max:255',
-            'category_id'   => 'required|exists:categories,id',
-            'jumlah_total'  => 'required|integer|min:1',
+            'judul' => 'required|string|max:60',
+            'category_id' => 'required|exists:categories,category_id'
         ]);
 
         $book = Book::create([
-            'judul'           => $request->judul,
-            'penulis'         => $request->penulis,
-            'category_id'     => $request->category_id,
-            'jumlah_total'    => $request->jumlah_total,
+            'judul' => $request->judul,
+            'penulis' => $request->penulis,
+            'category_id' => $request->category_id,
+            'jumlah_total' => $request->jumlah_total,
             'jumlah_dipinjam' => 0,
         ]);
 
-        // Panggil relasi kategori biar namanya bisa ditampilin di Javascript
+        // Load relasi kategori agar objek category tersedia di JSON
         $book->load('category');
 
-        // Kembalikan response berupa JSON
-        return response()->json([
-            'success' => true,
-            'book'    => $book,
-            'message' => 'Buku berhasil ditambahkan!'
-        ]);
+        return response()->json(['success' => true, 'book' => $book]);
     }
 }
